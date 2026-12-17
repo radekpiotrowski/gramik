@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KuchniaCalc – Dark Mode</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-outer: #050811;
+      --bg: #0b101e;
+      --card: #131a2c;
+      --card-elevated: #192238;
+      --border: #25304d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+
+      --accent-1: #6366f1;
+      --accent-2: #ec4899;
+      --accent-cyan: #06b6d4;
+      --accent-green: #10b981;
+
+      --c-kcal: #fb923c;
+      --c-prot: #fb7185;
+      --c-carb: #38bdf8;
+      --c-fat: #facc15;
+
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.14), transparent 42%),
+                  radial-gradient(circle at bottom left, rgba(236, 72, 153, 0.1), transparent 45%),
+                  var(--bg);
+      padding: 16px 16px 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Ekran logowania / blokady */
+    .auth-screen {
+      margin: auto 0;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 28px 20px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .auth-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn-google {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
+    }
+    .btn-google:active { transform: scale(0.98); }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 2px;
+      gap: 8px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      background: linear-gradient(90deg, #fff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    .btn-add {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.3);
+    }
+    .btn-add:active { transform: scale(0.96); }
+
+    .btn-logout {
+      background: var(--card-elevated);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #0d1322;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    .search-wrap { position: relative; }
+    .input-with-clear { position: relative; display: flex; align-items: center; }
+    .input-with-clear input { padding-right: 40px; }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: var(--card-elevated);
+      color: var(--muted);
+      font-size: 14px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #161f36;
+      border: 1px solid #334166;
+      border-radius: 16px;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+      z-index: 30;
+      max-height: 270px;
+      overflow-y: auto;
+      display: none;
+    }
+    .search-results.open { display: block; }
+
+    .search-item {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:active { background: rgba(99, 102, 241, 0.18); }
+    .search-item .name { font-weight: 600; font-size: 15px; color: #fff; }
+    .search-item .meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .badge { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge-up { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .badge-down { background: rgba(251, 146, 60, 0.16); color: #fb923c; }
+    .badge-state { background: rgba(56, 189, 248, 0.14); color: #38bdf8; }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #0b101e;
+      padding: 4px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 10px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .segmented button.active[data-dir="raw_to_cooked"] {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(14, 165, 233, 0.3);
+    }
+
+    .segmented button.active[data-dir="cooked_to_raw"] {
+      background: linear-gradient(135deg, #f97316, #ec4899);
+      color: #fff;
+      box-shadow: 0 3px 12px rgba(236, 72, 153, 0.3);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .chips { display: flex; gap: 8px; }
+
+    .chip {
+      flex: 1;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #0d1322;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .chip.active {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--accent-1);
+      color: #fff;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      background: rgba(99, 102, 241, 0.1);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 12px;
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.35;
+      cursor: pointer;
+      margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .checkbox-row input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent-2); }
+
+    .quick-macros {
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .quick-macros.open { display: flex; }
+
+    .result-card {
+      background: linear-gradient(145deg, #1a213d 0%, #12172b 60%, #1f1738 100%);
+      border: 1px solid rgba(129, 140, 248, 0.38);
+      box-shadow: 0 12px 30px rgba(99, 102, 241, 0.18);
+    }
+
+    .result-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .result-label { font-size: 12px; font-weight: 700; color: #a5b4fc; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    .result-weight {
+      font-size: 44px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0 14px;
+      letter-spacing: -1px;
+      background: linear-gradient(90deg, #ffffff 0%, #38bdf8 55%, #f472b6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .btn-edit-small {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .macro-box { border-radius: 13px; padding: 10px 4px; text-align: center; border: 1px solid transparent; }
+    .macro-box.kcal { background: rgba(251, 146, 60, 0.12); border-color: rgba(251, 146, 60, 0.3); }
+    .macro-box.prot { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.3); }
+    .macro-box.carb { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.3); }
+    .macro-box.fat  { background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.3); }
+
+    .macro-box .val { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .macro-box.kcal .val { color: var(--c-kcal); }
+    .macro-box.prot .val { color: var(--c-prot); }
+    .macro-box.carb .val { color: var(--c-carb); }
+    .macro-box.fat  .val { color: var(--c-fat); }
+    .macro-box .lbl { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 3px; text-transform: uppercase; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: flex-end;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      background: var(--card);
+      border-top: 1px solid #334166;
+      border-radius: 24px 24px 0 0;
+      padding: 12px 18px 28px;
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .sheet-handle { width: 42px; height: 4px; border-radius: 99px; background: #334166; margin: 0 auto 4px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { margin: 0; font-size: 18px; color: #fff; }
+
+    .btn-close {
+      background: var(--card-elevated);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: rgba(6, 182, 212, 0.14);
+      color: #22d3ee;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 12px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- EKRAN ŁADOWANIA -->
+    <div id="loadingScreen" class="auth-screen">
+      <div class="auth-icon">⏳</div>
+      <div style="font-size:16px; font-weight:700;">Łączenie z bazą...</div>
+    </div>
+
+    <!-- EKRAN LOGOWANIA -->
+    <div id="loginScreen" class="auth-screen hidden">
+      <div class="auth-icon">⚖️</div>
+      <div>
+        <h2 style="margin:0 0 6px; font-size:22px;">KuchniaCalc</h2>
+        <p style="margin:0; font-size:14px; color:var(--muted); line-height:1.45;">
+          Wspólny kalkulator wagi surowy/ugotowany i makroskładników. Zaloguj się, aby uzyskać dostęp do bazy.
+        </p>
+      </div>
+      <button type="button" class="btn-google" id="googleLoginBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.58-5.17 3.58-8.97z"/>
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96h-3.98v3.14C3.515 21.3 7.615 24 12.255 24z"/>
+          <path fill="#FBBC05" d="M5.535 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62h-3.98C.745 8.24.255 10.06.255 12s.49 3.76 1.3 5.38l3.98-3.14z"/>
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0 7.615 0 3.515 2.7 1.555 6.62l3.98 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+        </svg>
+        Zaloguj się przez Google
+      </button>
+    </div>
+
+    <!-- EKRAN BRAKU DOSTĘPU -->
+    <div id="deniedScreen" class="auth-screen hidden">
+      <div class="auth-icon" style="background:linear-gradient(135deg,#ef4444,#f97316);">🔒</div>
+      <div>
+        <h2 style="margin:0 0 6px; font-size:20px;">Brak dostępu</h2>
+        <p style="margin:0; font-size:14px; color:var(--muted); line-height:1.45;">
+          Konto <strong id="deniedEmail" style="color:#fff;"></strong> nie znajduje się na liście uprawnionych użytkowników tej bazy.
+        </p>
+      </div>
+      <button type="button" class="btn-danger" id="deniedLogoutBtn">Wyloguj i zmień konto</button>
+    </div>
+
+    <!-- WŁAŚCIWA APLIKACJA -->
+    <div id="mainApp" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+      <header>
+        <div class="brand">
+          <div class="brand-icon">⚖️</div>
+          <h1>KuchniaCalc</h1>
+        </div>
+        <div class="header-actions">
+          <button class="btn-add" id="openAddBtn">+ Dodaj</button>
+          <button class="btn-logout" id="logoutBtn" title="Wyloguj">🚪</button>
+        </div>
+      </header>
+
+      <!-- WYSZUKIWARKA -->
+      <div class="card search-wrap">
+        <label for="searchInput">Szukaj produktu (min. 2 litery)</label>
+        <div class="input-with-clear">
+          <input type="text" id="searchInput" placeholder="np. ryż, makaron, kurczak..." autocomplete="off" />
+          <button type="button" class="clear-btn" id="clearSearchBtn" title="Wyczyść">✕</button>
+        </div>
+        <div class="search-results" id="searchResults"></div>
+      </div>
+
+      <!-- KALKULATOR -->
+      <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="segmented" id="directionSwitch">
+          <button type="button" data-dir="raw_to_cooked" class="active">Surowy ➔ Ugotowany</button>
+          <button type="button" data-dir="cooked_to_raw">Ugotowany ➔ Surowy</button>
+        </div>
+
+        <div class="row-2">
+          <div>
+            <label for="weightInput" id="weightLabel">Waga surowa (g)</label>
+            <input type="text" inputmode="decimal" id="weightInput" value="100" />
+          </div>
+          <div>
+            <label for="multiplierInput">Mnożnik (×)</label>
+            <input type="text" inputmode="decimal" id="multiplierInput" value="2.8" />
+          </div>
+        </div>
+
+        <div class="chips" id="weightChips">
+          <button type="button" class="chip" data-w="50">50 g</button>
+          <button type="button" class="chip active" data-w="100">100 g</button>
+          <button type="button" class="chip" data-w="150">150 g</button>
+          <button type="button" class="chip" data-w="200">200 g</button>
+        </div>
+
+        <label class="checkbox-row" id="saveOptionWrap">
+          <input type="checkbox" id="saveToDbCheckbox" />
+          <span id="saveCheckboxText">Zapisz zmieniony mnożnik dla tego produktu w bazie</span>
+        </label>
+
+        <div class="quick-macros" id="quickAddPanel">
+          <div class="row-2">
+            <div>
+              <label>Stan dla makro</label>
+              <select id="qState">
+                <option value="suchy">Suchy / Surowy</option>
+                <option value="mokry">Mokry / Ugotowany</option>
+              </select>
+            </div>
+            <div>
+              <label>Kcal / 100g</label>
+              <input type="text" inputmode="decimal" id="qKcal" placeholder="np. 350" />
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div><label>Białko</label><input type="text" inputmode="decimal" id="qP" placeholder="g" /></div>
+            <div><label>Węgle</label><input type="text" inputmode="decimal" id="qC" placeholder="g" /></div>
+            <div><label>Tłuszcze</label><input type="text" inputmode="decimal" id="qF" placeholder="g" /></div>
+          </div>
+          <button type="button" class="btn-primary" id="quickSaveBtn">Zapisz nowy produkt w bazie</button>
+        </div>
+      </div>
+
+      <!-- WYNIK -->
+      <div class="card result-card">
+        <div class="result-top">
+          <div>
+            <div class="result-label" id="resultSubtitle">Po ugotowaniu • Wybierz produkt</div>
+            <div class="result-weight" id="resultWeight">0 g</div>
+          </div>
+          <button class="btn-edit-small" id="editCurrentBtn">✏️ Edytuj</button>
+        </div>
+
+        <div class="macro-grid">
+          <div class="macro-box kcal"><div style="font-size:13px;">🔥</div><div class="val" id="resKcal">0</div><div class="lbl">kcal</div></div>
+          <div class="macro-box prot"><div style="font-size:13px;">🥩</div><div class="val" id="resP">0 g</div><div class="lbl">Białko</div></div>
+          <div class="macro-box carb"><div style="font-size:13px;">🌾</div><div class="val" id="resC">0 g</div><div class="lbl">Węgle</div></div>
+          <div class="macro-box fat"><div style="font-size:13px;">🥑</div><div class="val" id="resF">0 g</div><div class="lbl">Tłuszcze</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DODAWANIA / EDYCJI -->
+  <div class="modal-backdrop" id="productModal">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h2 id="modalTitle">Dodaj nowy produkt</h2>
+        <button class="btn-close" id="closeModalBtn">✕</button>
+      </div>
+
+      <div>
+        <label>Nazwa produktu</label>
+        <input type="text" id="mName" placeholder="np. Kasza bulgur" />
+      </div>
+
+      <button type="button" class="btn-secondary" id="fetchOffBtn">
+        🌐 Pobierz kcal i makro z OpenFoodFacts
+      </button>
+
+      <div class="row-2">
+        <div>
+          <label>Mnożnik (po / przed)</label>
+          <input type="text" inputmode="decimal" id="mMultiplier" placeholder="np. 2.5 lub 0.75" />
+        </div>
+        <div>
+          <label>Suchy / Mokry (baza makro)</label>
+          <select id="mState">
+            <option value="suchy">Suchy (surowy)</option>
+            <option value="mokry">Mokry (ugotowany)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div><label>Kcal (na 100g)</label><input type="text" inputmode="decimal" id="mKcal" placeholder="0" /></div>
+        <div><label>Białko (g)</label><input type="text" inputmode="decimal" id="mP" placeholder="0" /></div>
+      </div>
+
+      <div class="row-2">
+        <div><label>Węglowodany (g)</label><input type="text" inputmode="decimal" id="mC" placeholder="0" /></div>
+        <div><label>Tłuszcze (g)</label><input type="text" inputmode="decimal" id="mF" placeholder="0" /></div>
+      </div>
+
+      <button type="button" class="btn-primary" id="saveModalBtn">Zapisz w bazie</button>
+      <button type="button" class="btn-danger" id="deleteModalBtn" style="display:none;">Usuń produkt</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Zapisano!</div>
+
+  <script>
+    // --- KONFIGURACJA SUPABASE (klucz publiczny / publishable) ---
+    const SUPABASE_URL = "https://knrpcarfbdfskzgiuhxh.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_bUMSF-Uzpv2kRVbWwLMbrw_wm0F6j8m";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let products = [];
+    let selectedProduct = { id: null, name: "Brak produktu", multiplier: 1, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
+    let isCustomNewName = false;
+    let direction = "raw_to_cooked";
+    let editingId = null;
+    let currentUserId = null;
+    let multDebounce = null;
+
+    const el = (id) => document.getElementById(id);
+    const parseNum = (v) => {
+      const n = parseFloat(String(v).replace(",", "."));
+      return isNaN(n) ? 0 : n;
+    };
+
+    function showToast(msg, isError = false) {
+      const t = el("toast");
+      t.textContent = msg;
+      t.style.background = isError
+        ? "linear-gradient(135deg, #ef4444, #dc2626)"
+        : "linear-gradient(135deg, #10b981, #059669)";
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2300);
+    }
+
+    function showScreen(name) {
+      ["loadingScreen", "loginScreen", "deniedScreen", "mainApp"].forEach(id => {
+        el(id).classList.toggle("hidden", id !== name);
+      });
+    }
+
+    // --- AUTORYZACJA GOOGLE ---
+    el("googleLoginBtn").addEventListener("click", async () => {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + window.location.pathname
+        }
+      });
+      if (error) showToast("Błąd logowania: " + error.message, true);
+    });
+
+    async function signOut() {
+      await sb.auth.signOut();
+      currentUserId = null;
+      showScreen("loginScreen");
+    }
+
+    el("logoutBtn").addEventListener("click", signOut);
+    el("deniedLogoutBtn").addEventListener("click", signOut);
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      handleSession(session);
+    });
+
+    async function handleSession(session) {
+      if (!session) {
+        currentUserId = null;
+        showScreen("loginScreen");
+        return;
+      }
+      if (session.user.id === currentUserId) return;
+      currentUserId = session.user.id;
+      showScreen("loadingScreen");
+
+      const { data: allowed, error: rpcErr } = await sb.rpc("is_allowed_user");
+      if (rpcErr || !allowed) {
+        el("deniedEmail").textContent = session.user.email || "";
+        showScreen("deniedScreen");
+        return;
+      }
+
+      await fetchProducts();
+      showScreen("mainApp");
+    }
+
+    // Odświeżenie bazy po powrocie do aplikacji na telefonie
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && currentUserId && !el("mainApp").classList.contains("hidden")) {
+        fetchProducts(true);
+      }
+    });
+
+    // --- OPERACJE NA BAZIE SUPABASE ---
+    async function fetchProducts(silent = false) {
+      const { data, error } = await sb
+        .from("products")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        if (!silent) showToast("Błąd pobierania bazy!", true);
+        return;
+      }
+      products = data || [];
+      if (products.length > 0) {
+        const stillExists = products.find(p => p.id === selectedProduct.id);
+        if (!silent || !stillExists) {
+          selectProduct(stillExists || products[0]);
+        } else {
+          selectedProduct = stillExists;
+          calculate();
+        }
+      }
+    }
+
+    // --- WYSZUKIWARKA ---
+    const searchInput = el("searchInput");
+    const searchResults = el("searchResults");
+
+    el("clearSearchBtn").addEventListener("click", () => {
+      searchInput.value = "";
+      searchResults.classList.remove("open");
+      searchInput.focus();
+    });
+
+    searchInput.addEventListener("input", () => {
+      const qRaw = searchInput.value.trim();
+      const q = qRaw.toLowerCase();
+      searchResults.innerHTML = "";
+
+      if (q.length < 2) {
+        searchResults.classList.remove("open");
+        return;
+      }
+
+      const matches = products.filter(p => p.name.toLowerCase().includes(q));
+      matches.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "search-item";
+        const multClass = Number(p.multiplier) >= 1 ? "badge-up" : "badge-down";
+        div.innerHTML = `
+          <div>
+            <div class="name"></div>
+            <div class="meta">
+              <span class="badge ${multClass}">×${p.multiplier}</span>
+              <span class="badge badge-state">${p.state}</span>
+              <span>${p.kcal} kcal/100g</span>
+            </div>
+          </div>
+          <span style="font-size:12px; color:#818cf8; font-weight:700;">Wybierz</span>
+        `;
+        div.querySelector(".name").textContent = p.name;
+        div.onclick = () => selectProduct(p);
+        searchResults.appendChild(div);
+      });
+
+      const exact = products.some(p => p.name.toLowerCase() === q);
+      if (!exact) {
+        const addDiv = document.createElement("div");
+        addDiv.className = "search-item";
+        addDiv.style.background = "rgba(99, 102, 241, 0.14)";
+        const nameSpan = document.createElement("div");
+        nameSpan.className = "name";
+        nameSpan.style.color = "#a5b4fc";
+        nameSpan.textContent = `➕ Użyj "${qRaw}" jako nowy produkt`;
+        addDiv.appendChild(nameSpan);
+        addDiv.onclick = () => useAsNewProduct(qRaw);
+        searchResults.appendChild(addDiv);
+      }
+
+      searchResults.classList.add("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-wrap")) searchResults.classList.remove("open");
+    });
+
+    function selectProduct(p) {
+      selectedProduct = p;
+      isCustomNewName = false;
+      searchInput.value = p.name;
+      el("multiplierInput").value = p.multiplier;
+      el("saveToDbCheckbox").checked = false;
+      el("quickAddPanel").classList.remove("open");
+      el("saveCheckboxText").textContent = "Zapisz zmieniony mnożnik dla tego produktu w bazie";
+      el("editCurrentBtn").style.display = p.id ? "inline-block" : "none";
+      searchResults.classList.remove("open");
+      calculate();
+    }
+
+    function useAsNewProduct(name) {
+      isCustomNewName = true;
+      selectedProduct = { id: null, name, multiplier: parseNum(el("multiplierInput").value) || 2.0, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
+      searchInput.value = name;
+      el("saveCheckboxText").textContent = `Produkt "${name}" jest nowy – dodaj go od razu do bazy`;
+      el("saveToDbCheckbox").checked = true;
+      el("quickAddPanel").classList.add("open");
+      el("editCurrentBtn").style.display = "none";
+      searchResults.classList.remove("open");
+      calculate();
+    }
+
+    function syncChips(weight) {
+      document.querySelectorAll(".chip").forEach(c => {
+        c.classList.toggle("active", parseNum(c.dataset.w) === weight);
+      });
+    }
+
+    function calculate() {
+      const weight = Math.max(0, parseNum(el("weightInput").value));
+      const mult = Math.max(0.01, parseNum(el("multiplierInput").value));
+      syncChips(weight);
+
+      let rawW, cookedW, outW;
+      if (direction === "raw_to_cooked") {
+        rawW = weight;
+        cookedW = weight * mult;
+        outW = cookedW;
+        el("weightLabel").textContent = "Waga surowa (g)";
+        el("resultSubtitle").textContent = `Po ugotowaniu • ${selectedProduct.name}`;
+      } else {
+        cookedW = weight;
+        rawW = weight / mult;
+        outW = rawW;
+        el("weightLabel").textContent = "Waga ugotowana (g)";
+        el("resultSubtitle").textContent = `Przed gotowaniem • ${selectedProduct.name}`;
+      }
+
+      el("resultWeight").textContent = `${Math.round(outW * 10) / 10} g`;
+
+      const macroSource = isCustomNewName ? {
+        state: el("qState").value,
+        kcal: parseNum(el("qKcal").value),
+        p: parseNum(el("qP").value),
+        c: parseNum(el("qC").value),
+        f: parseNum(el("qF").value)
+      } : selectedProduct;
+
+      const refWeight = macroSource.state === "mokry" ? cookedW : rawW;
+      const factor = refWeight / 100;
+
+      el("resKcal").textContent = Math.round(Number(macroSource.kcal) * factor);
+      el("resP").textContent = `${(Number(macroSource.p) * factor).toFixed(1)} g`;
+      el("resC").textContent = `${(Number(macroSource.c) * factor).toFixed(1)} g`;
+      el("resF").textContent = `${(Number(macroSource.f) * factor).toFixed(1)} g`;
+    }
+
+    el("directionSwitch").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      direction = btn.dataset.dir;
+      el("directionSwitch").querySelectorAll("button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      calculate();
+    });
+
+    el("weightInput").addEventListener("input", calculate);
+    el("multiplierInput").addEventListener("input", () => {
+      calculate();
+      if (!isCustomNewName && el("saveToDbCheckbox").checked && selectedProduct.id) {
+        clearTimeout(multDebounce);
+        multDebounce = setTimeout(updateMultiplierInDb, 500);
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach(c => {
+      c.addEventListener("click", () => {
+        el("weightInput").value = c.dataset.w;
+        calculate();
+      });
+    });
+
+    ["qState", "qKcal", "qP", "qC", "qF"].forEach(id => {
+      el(id).addEventListener("input", calculate);
+    });
+
+    el("saveToDbCheckbox").addEventListener("change", () => {
+      const checked = el("saveToDbCheckbox").checked;
+      if (isCustomNewName) {
+        el("quickAddPanel").classList.toggle("open", checked);
+      } else if (checked && selectedProduct.id) {
+        updateMultiplierInDb();
+      }
+    });
+
+    async function updateMultiplierInDb() {
+      const newMult = parseNum(el("multiplierInput").value);
+      if (newMult <= 0 || !selectedProduct.id) return;
+      const { data, error } = await sb
+        .from("products")
+        .update({ multiplier: newMult })
+        .eq("id", selectedProduct.id)
+        .select()
+        .single();
+
+      if (error) {
+        showToast("Błąd zapisu mnożnika!", true);
+        return;
+      }
+      selectedProduct = data;
+      products = products.map(p => p.id === data.id ? data : p);
+      showToast(`Zapisano mnożnik ×${newMult}`);
+    }
+
+    el("quickSaveBtn").addEventListener("click", async () => {
+      const btn = el("quickSaveBtn");
+      btn.disabled = true;
+      const payload = {
+        name: selectedProduct.name,
+        multiplier: parseNum(el("multiplierInput").value) || 1,
+        state: el("qState").value,
+        kcal: parseNum(el("qKcal").value),
+        p: parseNum(el("qP").value),
+        c: parseNum(el("qC").value),
+        f: parseNum(el("qF").value)
+      };
+
+      const { data, error } = await sb.from("products").insert([payload]).select().single();
+      btn.disabled = false;
+
+      if (error) {
+        showToast("Błąd zapisu w bazie!", true);
+        return;
+      }
+      products.unshift(data);
+      selectProduct(data);
+      showToast("Dodano nowy produkt do bazy!");
+    });
+
+    // --- MODAL ---
+    function openModal(product = null) {
+      editingId = product ? product.id : null;
+      el("modalTitle").textContent = product ? "Edytuj produkt" : "Dodaj nowy produkt";
+      el("mName").value = product ? product.name : "";
+      el("mMultiplier").value = product ? product.multiplier : "";
+      el("mState").value = product ? product.state : "suchy";
+      el("mKcal").value = product ? product.kcal : "";
+      el("mP").value = product ? product.p : "";
+      el("mC").value = product ? product.c : "";
+      el("mF").value = product ? product.f : "";
+      el("deleteModalBtn").style.display = product ? "block" : "none";
+      el("productModal").classList.add("open");
+    }
+
+    el("openAddBtn").addEventListener("click", () => openModal(null));
+    el("editCurrentBtn").addEventListener("click", () => openModal(selectedProduct));
+    el("closeModalBtn").addEventListener("click", () => el("productModal").classList.remove("open"));
+    el("productModal").addEventListener("click", (e) => {
+      if (e.target === el("productModal")) el("productModal").classList.remove("open");
+    });
+
+    el("saveModalBtn").addEventListener("click", async () => {
+      const name = el("mName").value.trim();
+      const mult = parseNum(el("mMultiplier").value);
+      if (!name || mult <= 0) {
+        alert("Podaj nazwę i poprawny mnożnik (większy od 0).");
+        return;
+      }
+
+      const btn = el("saveModalBtn");
+      btn.disabled = true;
+
+      const payload = {
+        name,
+        multiplier: mult,
+        state: el("mState").value,
+        kcal: parseNum(el("mKcal").value),
+        p: parseNum(el("mP").value),
+        c: parseNum(el("mC").value),
+        f: parseNum(el("mF").value)
+      };
+
+      let res;
+      if (editingId) {
+        res = await sb.from("products").update(payload).eq("id", editingId).select().single();
+      } else {
+        res = await sb.from("products").insert([payload]).select().single();
+      }
+
+      btn.disabled = false;
+
+      if (res.error) {
+        showToast("Błąd zapisu!", true);
+        return;
+      }
+
+      if (editingId) {
+        products = products.map(p => p.id === editingId ? res.data : p);
+        showToast("Zapisano zmiany!");
+      } else {
+        products.unshift(res.data);
+        showToast("Dodano produkt!");
+      }
+
+      selectProduct(res.data);
+      el("productModal").classList.remove("open");
+    });
+
+    el("deleteModalBtn").addEventListener("click", async () => {
+      if (!editingId || products.length <= 1) return;
+      if (!confirm(`Usunąć "${selectedProduct.name}" z bazy?`)) return;
+
+      const { error } = await sb.from("products").delete().eq("id", editingId);
+      if (error) {
+        showToast("Błąd usuwania!", true);
+        return;
+      }
+
+      products = products.filter(p => p.id !== editingId);
+      selectProduct(products[0]);
+      el("productModal").classList.remove("open");
+      showToast("Usunięto produkt");
+    });
+
+    // --- OPENFOODFACTS ---
+    el("fetchOffBtn").addEventListener("click", async () => {
+      const q = el("mName").value.trim();
+      if (q.length < 2) {
+        alert("Wpisz najpierw nazwę produktu (min. 2 litery).");
+        return;
+      }
+      const btn = el("fetchOffBtn");
+      btn.textContent = "⏳ Szukam w OpenFoodFacts...";
+      try {
+        const url = `https://pl.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=1`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const prod = data.products && data.products[0];
+        if (prod && prod.nutriments) {
+          const n = prod.nutriments;
+          el("mKcal").value = Math.round(n["energy-kcal_100g"] || 0);
+          el("mP").value = Number(n["proteins_100g"] || 0).toFixed(1);
+          el("mC").value = Number(n["carbohydrates_100g"] || 0).toFixed(1);
+          el("mF").value = Number(n["fat_100g"] || 0).toFixed(1);
+          showToast("Pobrano makro! Uzupełnij mnożnik.");
+        } else {
+          alert("Nie znaleziono tego produktu w OpenFoodFacts.");
+        }
+      } catch {
+        alert("Błąd połączenia z OpenFoodFacts.");
+      } finally {
+        btn.textContent = "🌐 Pobierz kcal i makro z OpenFoodFacts";
+      }
+    });
+  </script>
+</body>
+</html>
