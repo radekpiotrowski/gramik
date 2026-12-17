@@ -56,7 +56,6 @@
 
     .hidden { display: none !important; }
 
-    /* Ekran logowania / blokady */
     .auth-screen {
       margin: auto 0;
       text-align: center;
@@ -174,6 +173,28 @@
       letter-spacing: 0.6px;
     }
 
+    .search-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .btn-db {
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s, background 0.15s;
+    }
+    .btn-db:active { transform: scale(0.96); background: rgba(56, 189, 248, 0.25); }
+
     input[type="text"],
     input[type="number"],
     select {
@@ -248,6 +269,7 @@
       margin-top: 4px;
       font-size: 12px;
       color: var(--muted);
+      flex-wrap: wrap;
     }
 
     .badge { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; }
@@ -382,6 +404,7 @@
     .macro-box.fat  .val { color: var(--c-fat); }
     .macro-box .lbl { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 3px; text-transform: uppercase; }
 
+    /* Modale (Bottom Sheets) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -390,9 +413,10 @@
       display: none;
       justify-content: center;
       align-items: flex-end;
-      z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
+    #dbModal { z-index: 45; }
+    #productModal { z-index: 55; }
 
     .modal {
       width: 100%;
@@ -409,8 +433,87 @@
       box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
     }
 
-    .sheet-handle { width: 42px; height: 4px; border-radius: 99px; background: #334166; margin: 0 auto 4px; }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .db-sheet {
+      height: 86vh;
+      padding-bottom: 16px;
+    }
+
+    .db-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn-sort {
+      background: var(--card-elevated);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .db-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+
+    .db-row {
+      background: #0d1322;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .db-row:active { border-color: var(--accent-1); background: rgba(99, 102, 241, 0.1); }
+    .db-row.selected { border-color: var(--accent-cyan); background: rgba(6, 182, 212, 0.08); }
+
+    .db-row-info { flex: 1; min-width: 0; }
+    .db-row-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .db-row-sub {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-row-edit {
+      background: var(--card-elevated);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-row-edit:active { background: var(--accent-1); border-color: var(--accent-1); color: #fff; }
+
+    .sheet-handle { width: 42px; height: 4px; border-radius: 99px; background: #334166; margin: 0 auto 4px; flex-shrink: 0; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .modal-header h2 { margin: 0; font-size: 18px; color: #fff; }
 
     .btn-close {
@@ -422,6 +525,7 @@
       border-radius: 50%;
       font-size: 16px;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .btn-secondary {
@@ -477,7 +581,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s;
-      z-index: 60;
+      z-index: 70;
     }
     .toast.show { opacity: 1; }
   </style>
@@ -536,11 +640,14 @@
         </div>
       </header>
 
-      <!-- WYSZUKIWARKA -->
+      <!-- WYSZUKIWARKA + GUZIK BAZA -->
       <div class="card search-wrap">
-        <label for="searchInput">Szukaj produktu (min. 2 litery)</label>
+        <div class="search-top-row">
+          <label for="searchInput" style="margin-bottom:0;">Szukaj produktu</label>
+          <button type="button" class="btn-db" id="dbCountBtn">📋 Baza (0)</button>
+        </div>
         <div class="input-with-clear">
-          <input type="text" id="searchInput" placeholder="np. ryż, makaron, kurczak..." autocomplete="off" />
+          <input type="text" id="searchInput" placeholder="Wpisz min. 2 litery (np. ryż, kurczak)..." autocomplete="off" />
           <button type="button" class="clear-btn" id="clearSearchBtn" title="Wyczyść">✕</button>
         </div>
         <div class="search-results" id="searchResults"></div>
@@ -619,6 +726,30 @@
     </div>
   </div>
 
+  <!-- MODAL PRZEGLĄDANIA BAZY -->
+  <div class="modal-backdrop" id="dbModal">
+    <div class="modal db-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h2 id="dbModalTitle">Baza (0)</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" class="btn-add" id="dbAddNewBtn" style="padding:7px 11px;">+ Dodaj</button>
+          <button type="button" class="btn-close" id="closeDbModalBtn">✕</button>
+        </div>
+      </div>
+
+      <div class="db-toolbar">
+        <div class="input-with-clear" style="flex:1;">
+          <input type="text" id="dbFilterInput" placeholder="Filtruj listę produktów..." autocomplete="off" />
+          <button type="button" class="clear-btn" id="clearDbFilterBtn" title="Wyczyść">✕</button>
+        </div>
+        <button type="button" class="btn-sort" id="dbSortBtn">A–Z ↓</button>
+      </div>
+
+      <div class="db-list" id="dbList"></div>
+    </div>
+  </div>
+
   <!-- MODAL DODAWANIA / EDYCJI -->
   <div class="modal-backdrop" id="productModal">
     <div class="modal">
@@ -669,7 +800,6 @@
   <div class="toast" id="toast">Zapisano!</div>
 
   <script>
-    // --- KONFIGURACJA SUPABASE (klucz publiczny / publishable) ---
     const SUPABASE_URL = "https://knrpcarfbdfskzgiuhxh.supabase.co";
     const SUPABASE_KEY = "sb_publishable_bUMSF-Uzpv2kRVbWwLMbrw_wm0F6j8m";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -681,6 +811,7 @@
     let editingId = null;
     let currentUserId = null;
     let multDebounce = null;
+    let dbSortMode = "alpha"; // "alpha" lub "newest"
 
     const el = (id) => document.getElementById(id);
     const parseNum = (v) => {
@@ -704,13 +835,17 @@
       });
     }
 
+    function updateDbCount() {
+      const count = products.length;
+      el("dbCountBtn").textContent = `📋 Baza (${count})`;
+      el("dbModalTitle").textContent = `Baza (${count})`;
+    }
+
     // --- AUTORYZACJA GOOGLE ---
     el("googleLoginBtn").addEventListener("click", async () => {
       const { error } = await sb.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: window.location.origin + window.location.pathname
-        }
+        options: { redirectTo: window.location.origin + window.location.pathname }
       });
       if (error) showToast("Błąd logowania: " + error.message, true);
     });
@@ -749,14 +884,13 @@
       showScreen("mainApp");
     }
 
-    // Odświeżenie bazy po powrocie do aplikacji na telefonie
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && currentUserId && !el("mainApp").classList.contains("hidden")) {
         fetchProducts(true);
       }
     });
 
-    // --- OPERACJE NA BAZIE SUPABASE ---
+    // --- SUPABASE ---
     async function fetchProducts(silent = false) {
       const { data, error } = await sb
         .from("products")
@@ -768,6 +902,9 @@
         return;
       }
       products = data || [];
+      updateDbCount();
+      if (el("dbModal").classList.contains("open")) renderDbList();
+
       if (products.length > 0) {
         const stillExists = products.find(p => p.id === selectedProduct.id);
         if (!silent || !stillExists) {
@@ -965,6 +1102,7 @@
       }
       selectedProduct = data;
       products = products.map(p => p.id === data.id ? data : p);
+      if (el("dbModal").classList.contains("open")) renderDbList();
       showToast(`Zapisano mnożnik ×${newMult}`);
     }
 
@@ -989,11 +1127,89 @@
         return;
       }
       products.unshift(data);
+      updateDbCount();
       selectProduct(data);
       showToast("Dodano nowy produkt do bazy!");
     });
 
-    // --- MODAL ---
+    // --- PRZEGLĄDANIE BAZY (MODAL) ---
+    function renderDbList() {
+      const q = el("dbFilterInput").value.trim().toLowerCase();
+      let list = products.filter(p => p.name.toLowerCase().includes(q));
+
+      if (dbSortMode === "alpha") {
+        list = [...list].sort((a, b) => a.name.localeCompare(b.name, "pl"));
+      } else {
+        list = [...list].sort((a, b) => b.id - a.id);
+      }
+
+      const container = el("dbList");
+      container.innerHTML = "";
+
+      if (list.length === 0) {
+        container.innerHTML = `<div style="text-align:center; color:var(--muted); padding:28px 12px; font-size:14px;">Brak pasujących produktów w bazie.</div>`;
+        return;
+      }
+
+      list.forEach(p => {
+        const row = document.createElement("div");
+        row.className = "db-row" + (p.id === selectedProduct.id ? " selected" : "");
+        const multClass = Number(p.multiplier) >= 1 ? "badge-up" : "badge-down";
+
+        row.innerHTML = `
+          <div class="db-row-info">
+            <div class="db-row-title"></div>
+            <div class="db-row-sub">
+              <span class="badge ${multClass}">×${p.multiplier}</span>
+              <span class="badge badge-state">${p.state}</span>
+              <span style="color:#fb923c; font-weight:700;">${p.kcal} kcal</span>
+              <span>B:${p.p} W:${p.c} T:${p.f}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-row-edit" title="Edytuj">✏️ Edytuj</button>
+        `;
+        row.querySelector(".db-row-title").textContent = p.name;
+
+        row.addEventListener("click", () => {
+          selectProduct(p);
+          el("dbModal").classList.remove("open");
+        });
+
+        row.querySelector(".btn-row-edit").addEventListener("click", (e) => {
+          e.stopPropagation();
+          openModal(p);
+        });
+
+        container.appendChild(row);
+      });
+    }
+
+    el("dbCountBtn").addEventListener("click", () => {
+      renderDbList();
+      el("dbModal").classList.add("open");
+    });
+
+    el("closeDbModalBtn").addEventListener("click", () => el("dbModal").classList.remove("open"));
+    el("dbModal").addEventListener("click", (e) => {
+      if (e.target === el("dbModal")) el("dbModal").classList.remove("open");
+    });
+
+    el("dbFilterInput").addEventListener("input", renderDbList);
+    el("clearDbFilterBtn").addEventListener("click", () => {
+      el("dbFilterInput").value = "";
+      renderDbList();
+      el("dbFilterInput").focus();
+    });
+
+    el("dbSortBtn").addEventListener("click", () => {
+      dbSortMode = dbSortMode === "alpha" ? "newest" : "alpha";
+      el("dbSortBtn").textContent = dbSortMode === "alpha" ? "A–Z ↓" : "Najnowsze ↓";
+      renderDbList();
+    });
+
+    el("dbAddNewBtn").addEventListener("click", () => openModal(null));
+
+    // --- MODAL DODAWANIA / EDYCJI ---
     function openModal(product = null) {
       editingId = product ? product.id : null;
       el("modalTitle").textContent = product ? "Edytuj produkt" : "Dodaj nowy produkt";
@@ -1058,13 +1274,20 @@
         showToast("Dodano produkt!");
       }
 
-      selectProduct(res.data);
+      updateDbCount();
+      if (el("dbModal").classList.contains("open")) {
+        renderDbList();
+        if (selectedProduct.id === res.data.id) selectProduct(res.data);
+      } else {
+        selectProduct(res.data);
+      }
       el("productModal").classList.remove("open");
     });
 
     el("deleteModalBtn").addEventListener("click", async () => {
       if (!editingId || products.length <= 1) return;
-      if (!confirm(`Usunąć "${selectedProduct.name}" z bazy?`)) return;
+      const target = products.find(p => p.id === editingId);
+      if (!confirm(`Usunąć "${target ? target.name : "ten produkt"}" z bazy?`)) return;
 
       const { error } = await sb.from("products").delete().eq("id", editingId);
       if (error) {
@@ -1073,7 +1296,9 @@
       }
 
       products = products.filter(p => p.id !== editingId);
-      selectProduct(products[0]);
+      updateDbCount();
+      if (el("dbModal").classList.contains("open")) renderDbList();
+      if (selectedProduct.id === editingId && products.length > 0) selectProduct(products[0]);
       el("productModal").classList.remove("open");
       showToast("Usunięto produkt");
     });
