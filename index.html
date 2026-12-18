@@ -75,6 +75,9 @@
         </label>
 
         <div class="quick-macros" id="quickAddPanel">
+          <button type="button" class="btn-secondary" id="quickFetchOffBtn">
+            🌐 Pobierz kcal i makro z OpenFoodFacts
+          </button>
           <div class="row-2">
             <div>
               <label>Stan dla makro</label>
@@ -1037,17 +1040,16 @@
       }
     }
 
-    el("fetchOffBtn").addEventListener("click", async () => {
-      const q = el("mName").value.trim();
+    async function fetchMacrosFromOff({ query, buttonEl, kcalEl, pEl, cEl, fEl, focusEl, onLoaded }) {
+      const q = String(query || "").trim();
       if (q.length < 2) {
         showToast("Wpisz najpierw nazwę produktu (min. 2 litery).", true);
-        el("mName").focus();
+        if (focusEl) focusEl.focus();
         return;
       }
 
-      const btn = el("fetchOffBtn");
-      btn.disabled = true;
-      btn.textContent = "⏳ Szukam w OpenFoodFacts...";
+      buttonEl.disabled = true;
+      buttonEl.textContent = "⏳ Szukam w OpenFoodFacts...";
 
       try {
         let data;
@@ -1072,10 +1074,11 @@
             ? n["energy-kcal_100g"]
             : (n["energy_100g"] != null ? n["energy_100g"] / 4.184 : 0);
 
-          el("mKcal").value = Math.round(Number(kcal) || 0);
-          el("mP").value = Number(n["proteins_100g"] || 0).toFixed(1);
-          el("mC").value = Number(n["carbohydrates_100g"] || 0).toFixed(1);
-          el("mF").value = Number(n["fat_100g"] || 0).toFixed(1);
+          kcalEl.value = Math.round(Number(kcal) || 0);
+          pEl.value = Number(n["proteins_100g"] || 0).toFixed(1);
+          cEl.value = Number(n["carbohydrates_100g"] || 0).toFixed(1);
+          fEl.value = Number(n["fat_100g"] || 0).toFixed(1);
+          if (onLoaded) onLoaded();
           showToast("Pobrano makro! Uzupełnij mnożnik.");
         } else {
           showToast(`Nie znaleziono "${q}" w bazie OpenFoodFacts.`, true);
@@ -1087,16 +1090,34 @@
           showToast("OpenFoodFacts nie odpowiada — spróbuj za chwilę.", true);
         }
       } finally {
-        btn.disabled = false;
-        btn.textContent = "🌐 Pobierz kcal i makro z OpenFoodFacts";
+        buttonEl.disabled = false;
+        buttonEl.textContent = "🌐 Pobierz kcal i makro z OpenFoodFacts";
       }
+    }
+
+    el("fetchOffBtn").addEventListener("click", () => {
+      fetchMacrosFromOff({
+        query: el("mName").value,
+        buttonEl: el("fetchOffBtn"),
+        kcalEl: el("mKcal"),
+        pEl: el("mP"),
+        cEl: el("mC"),
+        fEl: el("mF"),
+        focusEl: el("mName")
+      });
     });
 
-    // --- MODAL INFORMACYJNY ---
-    el("openInfoModalBtn").addEventListener("click", () => el("infoModal").classList.add("open"));
-    el("closeInfoModalBtn").addEventListener("click", () => el("infoModal").classList.remove("open"));
-    el("infoModal").addEventListener("click", (e) => {
-      if (e.target === el("infoModal")) el("infoModal").classList.remove("open");
+    el("quickFetchOffBtn").addEventListener("click", () => {
+      fetchMacrosFromOff({
+        query: selectedProduct.name || el("searchInput").value,
+        buttonEl: el("quickFetchOffBtn"),
+        kcalEl: el("qKcal"),
+        pEl: el("qP"),
+        cEl: el("qC"),
+        fEl: el("qF"),
+        focusEl: el("searchInput"),
+        onLoaded: calculate
+      });
     });
     
     // Start od razu w trybie publicznym (Viewer)
