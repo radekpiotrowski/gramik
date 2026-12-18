@@ -58,7 +58,7 @@
           </div>
           <div>
             <label for="multiplierInput">Mnożnik (×)</label>
-            <input type="text" inputmode="decimal" id="multiplierInput" value="2.8" />
+            <input type="text" inputmode="decimal" id="multiplierInput" value="" placeholder="np. 2.5" />
           </div>
         </div>
 
@@ -97,8 +97,8 @@
         </div>
       </div>
 
-      <!-- WYNIK -->
-      <div class="card result-card">
+      <!-- WYNIK (ukryty do czasu wybrania/wpisania produktu) -->
+      <div class="card result-card hidden" id="resultCard">
         <div class="result-top">
           <div>
             <div class="result-label" id="resultSubtitle">Po ugotowaniu • Wybierz produkt</div>
@@ -254,7 +254,7 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let products = [];
-    let selectedProduct = { id: null, name: "Brak produktu", multiplier: 1, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
+    let selectedProduct = { id: null, name: "", multiplier: 1, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
     let isCustomNewName = false;
     let direction = "raw_to_cooked";
     let editingId = null;
@@ -293,6 +293,7 @@
       const isLoggedIn = Boolean(currentUserId);
       const allowAdd = canAdd();
       const allowEdit = canEdit();
+      const hasProduct = Boolean(selectedProduct.id) || isCustomNewName;
 
       el("openAddBtn").classList.toggle("hidden", !allowAdd);
       el("dbAddNewBtn").classList.toggle("hidden", !allowAdd);
@@ -312,9 +313,10 @@
         el("logoutBtn").classList.remove("hidden");
       }
 
+      el("resultCard").classList.toggle("hidden", !hasProduct);
       el("editCurrentBtn").classList.toggle("hidden", !allowEdit || !selectedProduct.id);
 
-      const showSaveOption = isCustomNewName ? allowAdd : (allowEdit && Boolean(selectedProduct.id));
+      const showSaveOption = hasProduct && (isCustomNewName ? allowAdd : allowEdit);
       el("saveOptionWrap").classList.toggle("hidden", !showSaveOption);
 
       if (!showSaveOption) {
@@ -322,11 +324,28 @@
         el("quickAddPanel").classList.remove("open");
       } else if (isCustomNewName && allowAdd) {
         el("quickAddPanel").classList.toggle("open", el("saveToDbCheckbox").checked);
+      } else {
+        el("quickAddPanel").classList.remove("open");
       }
 
       if (el("dbModal").classList.contains("open")) {
         renderDbList();
       }
+    }
+
+    function clearSelection() {
+      selectedProduct = { id: null, name: "", multiplier: 1, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
+      isCustomNewName = false;
+      el("multiplierInput").value = "";
+      el("saveToDbCheckbox").checked = false;
+      el("quickAddPanel").classList.remove("open");
+      el("qState").value = "suchy";
+      el("qKcal").value = "";
+      el("qP").value = "";
+      el("qC").value = "";
+      el("qF").value = "";
+      applyPermissions();
+      calculate();
     }
 
     function openAuthModal() {
@@ -386,11 +405,11 @@
     el("logoutBtn").addEventListener("click", signOut);
     el("modalLogoutBtn").addEventListener("click", signOut);
 
-    sb.auth.onAuthStateChange((_event, session) => {
-      handleSession(session);
+    sb.auth.onAuthStateChange((event, session) => {
+      handleSession(session, event);
     });
 
-    async function handleSession(session) {
+    async function handleSession(session, event) {
       if (!session) {
         currentUserId = null;
         currentUserEmail = "";
@@ -407,12 +426,14 @@
       userRole = (!error && role) ? role : "viewer";
       applyPermissions();
 
-      if (userRole === "viewer") {
-        showToast("Zapisano konto na liście beta (podgląd)");
-      } else if (userRole === "contributor") {
-        showToast("Zalogowano (możesz dodawać produkty)");
-      } else if (userRole === "admin") {
-        showToast("Zalogowano jako administrator");
+      if (event === "SIGNED_IN") {
+        if (userRole === "viewer") {
+          showToast("Zapisano konto na liście beta (podgląd)");
+        } else if (userRole === "contributor") {
+          showToast("Zalogowano (możesz dodawać produkty)");
+        } else if (userRole === "admin") {
+          showToast("Zalogowano jako administrator");
+        }
       }
     }
 
@@ -437,13 +458,13 @@
       updateDbCount();
       if (el("dbModal").classList.contains("open")) renderDbList();
 
-      if (products.length > 0) {
+      if (selectedProduct.id) {
         const stillExists = products.find(p => p.id === selectedProduct.id);
-        if (!silent || !stillExists) {
-          selectProduct(stillExists || products[0]);
-        } else {
+        if (stillExists) {
           selectedProduct = stillExists;
           calculate();
+        } else {
+          clearSelection();
         }
       }
     }
@@ -455,12 +476,18 @@
     el("clearSearchBtn").addEventListener("click", () => {
       searchInput.value = "";
       searchResults.classList.remove("open");
+      clearSelection();
       searchInput.focus();
     });
 
     searchInput.addEventListener("input", () => {
       const qRaw = searchInput.value.trim();
       const q = qRaw.toLowerCase();
+
+      if ((isCustomNewName || selectedProduct.id) && qRaw !== selectedProduct.name) {
+        clearSelection();
+      }
+
       searchResults.innerHTML = "";
 
       if (q.length < 2) {
@@ -527,7 +554,9 @@
 
     function useAsNewProduct(name) {
       isCustomNewName = true;
-      selectedProduct = { id: null, name, multiplier: parseNum(el("multiplierInput").value) || 2.0, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
+      const mult = parseNum(el("multiplierInput").value) || 2.0;
+      el("multiplierInput").value = mult;
+      selectedProduct = { id: null, name, multiplier: mult, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
       searchInput.value = name;
       el("saveCheckboxText").textContent = `Produkt "${name}" jest nowy – dodaj go od razu do bazy`;
       el("saveToDbCheckbox").checked = canAdd();
@@ -749,7 +778,7 @@
 
     el("dbAddNewBtn").addEventListener("click", () => openModal(null));
 
-    // --- MODAL DODAWANIA / EDYCJI ---
+    // --- WYKRYWANIE PODOBNYCH NAZW I MODAL DODAWANIA / EDYCJI ---
     function normalizeText(str) {
       return String(str || "")
         .toLowerCase()
@@ -925,7 +954,10 @@
       products = products.filter(p => p.id !== editingId);
       updateDbCount();
       if (el("dbModal").classList.contains("open")) renderDbList();
-      if (selectedProduct.id === editingId && products.length > 0) selectProduct(products[0]);
+      if (selectedProduct.id === editingId) {
+        el("searchInput").value = "";
+        clearSelection();
+      }
       el("productModal").classList.remove("open");
       showToast("Usunięto produkt");
     });
