@@ -723,3 +723,82 @@ select:focus {
   font-size: 13px;
   line-height: 1.45;
 }
+
+/* === DYNAMICZNE PODŚWIETLENIE WG KIERUNKU === */
+#mainApp[data-dir="raw_to_cooked"] {
+  --dir-solid: #38bdf8;
+  --dir-border: rgba(56, 189, 248, 0.36);
+  --dir-focus-border: #38bdf8;
+  --dir-focus-glow: rgba(14, 165, 233, 0.25);
+  --dir-chip-bg: rgba(14, 165, 233, 0.2);
+  --dir-soft-bg: rgba(14, 165, 233, 0.1);
+  --dir-label: #7dd3fc;
+  --dir-card-border: rgba(56, 189, 248, 0.38);
+  --dir-card-glow: rgba(14, 165, 233, 0.18);
+  --dir-weight-grad: linear-gradient(90deg, #ffffff 0%, #38bdf8 55%, #818cf8 100%);
+}
+
+#mainApp[data-dir="cooked_to_raw"] {
+  --dir-solid: #fb923c;
+  --dir-border: rgba(251, 146, 60, 0.42);
+  --dir-focus-border: #fb923c;
+  --dir-focus-glow: rgba(249, 115, 22, 0.26);
+  --dir-chip-bg: rgba(249, 115, 22, 0.22);
+  --dir-soft-bg: rgba(249, 115, 22, 0.12);
+  --dir-label: #fdba74;
+  --dir-card-border: rgba(251, 146, 60, 0.42);
+  --dir-card-glow: rgba(249, 115, 22, 0.18);
+  --dir-weight-grad: linear-gradient(90deg, #ffffff 0%, #fb923c 55%, #f472b6 100%);
+}
+
+/* Pola w kalkulatorze mają subtelny odcień aktywnego trybu i mocniej świecą po kliknięciu */
+#mainApp[data-dir] .calc-card input[type="text"],
+#mainApp[data-dir] .calc-card select {
+  border-color: var(--dir-border);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0), inset 0 0 14px var(--dir-soft-bg);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#mainApp[data-dir] input:focus,
+#mainApp[data-dir] select:focus {
+  border-color: var(--dir-focus-border);
+  box-shadow: 0 0 0 3px var(--dir-focus-glow);
+}
+
+/* Przyciski gramatur (50 / 100 / 150 / 200 g) */
+#mainApp[data-dir] .chip {
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, color 0.2s;
+}
+
+#mainApp[data-dir] .chip.active {
+  background: var(--dir-chip-bg);
+  border-color: var(--dir-solid);
+  color: #fff;
+  box-shadow: 0 2px 12px var(--dir-focus-glow);
+}
+
+/* Checkbox zapisu mnożnika */
+#mainApp[data-dir] .checkbox-row {
+  background: var(--dir-soft-bg);
+  border-color: var(--dir-border);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+#mainApp[data-dir] .checkbox-row input {
+  accent-color: var(--dir-solid);
+}
+
+/* Karta wyniku */
+#mainApp[data-dir] .result-card {
+  border-color: var(--dir-card-border);
+  box-shadow: 0 12px 30px var(--dir-card-glow);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#mainApp[data-dir] .result-label {
+  color: var(--dir-label);
+}
+
+#mainApp[data-dir] .result-weight {
+  background-image: var(--dir-weight-grad);
+}
