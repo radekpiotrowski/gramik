@@ -95,9 +95,6 @@ body {
   height: 100%;
   object-fit: cover;
   display: block;
-  /* przybliżenie kadru, żeby wypełnić ramkę i odciąć pusty biały margines wokół wagi */
-  transform: scale(1.32);
-  transform-origin: center;
 }
 
 .auth-subtitle {
