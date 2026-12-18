@@ -15,48 +15,7 @@
 </head>
 <body>
   <div class="app">
-
-    <!-- EKRAN ŁADOWANIA -->
-    <div id="loadingScreen" class="auth-screen">
-      <div class="auth-icon"><img src="ico.svg" alt="Gramik" onerror="this.outerHTML='⏳'" /></div>
-      <div style="font-size:16px; font-weight:700;">Łączenie z bazą...</div>
-    </div>
-
-    <!-- EKRAN LOGOWANIA -->
-    <div id="loginScreen" class="auth-screen hidden">
-      <div class="auth-icon"><img src="ico.svg" alt="Gramik" onerror="this.outerHTML='⚖️'" /></div>
-      <div>
-        <h2 style="margin:0 0 4px; font-size:24px;">Gramik</h2>
-        <p class="auth-subtitle">Waga przed/po gotowaniu</p>
-        <p style="margin:0; font-size:14px; color:var(--muted); line-height:1.45;">
-          Wspólny przelicznik wagi i makroskładników. Zaloguj się, aby uzyskać dostęp do bazy.
-        </p>
-      </div>
-      <button type="button" class="btn-google" id="googleLoginBtn">
-        <svg width="20" height="20" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.58-5.17 3.58-8.97z"/>
-          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96h-3.98v3.14C3.515 21.3 7.615 24 12.255 24z"/>
-          <path fill="#FBBC05" d="M5.535 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62h-3.98C.745 8.24.255 10.06.255 12s.49 3.76 1.3 5.38l3.98-3.14z"/>
-          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0 7.615 0 3.515 2.7 1.555 6.62l3.98 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
-        </svg>
-        Zaloguj się przez Google
-      </button>
-    </div>
-
-    <!-- EKRAN BRAKU DOSTĘPU -->
-    <div id="deniedScreen" class="auth-screen hidden">
-      <div class="auth-icon" style="background:linear-gradient(135deg,#ef4444,#f97316);">🔒</div>
-      <div>
-        <h2 style="margin:0 0 6px; font-size:20px;">Brak dostępu</h2>
-        <p style="margin:0; font-size:14px; color:var(--muted); line-height:1.45;">
-          Konto <strong id="deniedEmail" style="color:#fff;"></strong> nie znajduje się na liście uprawnionych użytkowników tej bazy.
-        </p>
-      </div>
-      <button type="button" class="btn-danger" id="deniedLogoutBtn">Wyloguj i zmień konto</button>
-    </div>
-
-    <!-- WŁAŚCIWA APLIKACJA -->
-    <div id="mainApp" class="main-app hidden">
+    <div id="mainApp" class="main-app">
       <header>
         <div class="brand">
           <div class="brand-icon"><img src="ico.svg" alt="Gramik" onerror="this.outerHTML='⚖️'" /></div>
@@ -66,8 +25,9 @@
           </div>
         </div>
         <div class="header-actions">
-          <button class="btn-add" id="openAddBtn">+ Dodaj</button>
-          <button class="btn-logout" id="logoutBtn" title="Wyloguj">🚪</button>
+          <button class="btn-add hidden" id="openAddBtn">+ Dodaj</button>
+          <button class="btn-auth-header" id="authModalBtn">🔑 Zaloguj</button>
+          <button class="btn-logout hidden" id="logoutBtn" title="Wyloguj">🚪</button>
         </div>
       </header>
 
@@ -109,7 +69,7 @@
           <button type="button" class="chip" data-w="200">200 g</button>
         </div>
 
-        <label class="checkbox-row" id="saveOptionWrap">
+        <label class="checkbox-row hidden" id="saveOptionWrap">
           <input type="checkbox" id="saveToDbCheckbox" />
           <span id="saveCheckboxText">Zapisz zmieniony mnożnik dla tego produktu w bazie</span>
         </label>
@@ -144,7 +104,7 @@
             <div class="result-label" id="resultSubtitle">Po ugotowaniu • Wybierz produkt</div>
             <div class="result-weight" id="resultWeight">0 g</div>
           </div>
-          <button class="btn-edit-small" id="editCurrentBtn">✏️ Edytuj</button>
+          <button class="btn-edit-small hidden" id="editCurrentBtn">✏️ Edytuj</button>
         </div>
 
         <div class="macro-grid">
@@ -157,6 +117,58 @@
     </div>
   </div>
 
+  <!-- MODAL DOSTĘPU BETA / LOGOWANIA -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h2>Dodawanie produktów</h2>
+        <button type="button" class="btn-close" id="closeAuthModalBtn">✕</button>
+      </div>
+
+      <span class="beta-badge">✨ Wersja Beta</span>
+
+      <div id="authGuestView" style="display:flex; flex-direction:column; gap:14px;">
+        <p class="beta-desc">
+          Przelicznik i baza produktów są dostępne dla każdego bez logowania. Możliwość dodawania własnych produktów testujemy obecnie w zamkniętej wersji beta.
+        </p>
+        <p class="beta-desc">
+          Zaloguj się przez Google (jeśli masz już dostęp lub chcesz od razu utworzyć konto w kolejce) albo zostaw swój adres e-mail — damy Ci znać, gdy otworzymy dodawanie dla wszystkich.
+        </p>
+
+        <button type="button" class="btn-google" id="googleLoginBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.58-5.17 3.58-8.97z"/>
+            <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96h-3.98v3.14C3.515 21.3 7.615 24 12.255 24z"/>
+            <path fill="#FBBC05" d="M5.535 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62h-3.98C.745 8.24.255 10.06.255 12s.49 3.76 1.3 5.38l3.98-3.14z"/>
+            <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0 7.615 0 3.515 2.7 1.555 6.62l3.98 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+          </svg>
+          Zaloguj się przez Google
+        </button>
+
+        <div class="divider-or">lub zostaw e-mail</div>
+
+        <form class="waitlist-form" id="waitlistForm">
+          <input type="email" id="waitlistEmailInput" placeholder="twoj@email.pl" required autocomplete="email" />
+          <button type="submit" class="btn-secondary" id="waitlistSubmitBtn">Powiadom mnie o starcie</button>
+        </form>
+        <div class="waitlist-success hidden" id="waitlistSuccessMsg">
+          Zapisano! Twój adres trafił na listę oczekujących wersji beta — odezwiemy się, gdy odblokujemy dodawanie produktów.
+        </div>
+      </div>
+
+      <div id="authPendingView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <p class="beta-desc">
+          Zalogowano jako <strong id="pendingUserEmail" style="color:#fff;"></strong>.
+        </p>
+        <p class="beta-desc">
+          Twoje konto jest już zapisane w naszej bazie wersji beta. Obecnie masz dostęp do przeglądania i przeliczania — gdy włączymy dla Ciebie opcję dodawania produktów, przycisk <strong>+ Dodaj</strong> pojawi się automatycznie.
+        </p>
+        <button type="button" class="btn-danger" id="modalLogoutBtn">Wyloguj się</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PRZEGLĄDANIA BAZY -->
   <div class="modal-backdrop" id="dbModal">
     <div class="modal db-sheet">
@@ -164,7 +176,7 @@
       <div class="modal-header">
         <h2 id="dbModalTitle">Baza (0)</h2>
         <div style="display:flex; gap:8px; align-items:center;">
-          <button type="button" class="btn-add" id="dbAddNewBtn" style="padding:7px 11px;">+ Dodaj</button>
+          <button type="button" class="btn-add hidden" id="dbAddNewBtn" style="padding:7px 11px;">+ Dodaj</button>
           <button type="button" class="btn-close" id="closeDbModalBtn">✕</button>
         </div>
       </div>
@@ -241,10 +253,15 @@
     let direction = "raw_to_cooked";
     let editingId = null;
     let currentUserId = null;
+    let currentUserEmail = "";
+    let userRole = "viewer"; // 'viewer' | 'contributor' | 'admin'
     let multDebounce = null;
     let dbSortMode = "alpha";
 
     const el = (id) => document.getElementById(id);
+    const canAdd = () => userRole === "contributor" || userRole === "admin";
+    const canEdit = () => userRole === "admin";
+
     const parseNum = (v) => {
       const n = parseFloat(String(v).replace(",", "."));
       return isNaN(n) ? 0 : n;
@@ -257,13 +274,7 @@
         ? "linear-gradient(135deg, #ef4444, #dc2626)"
         : "linear-gradient(135deg, #10b981, #059669)";
       t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2300);
-    }
-
-    function showScreen(name) {
-      ["loadingScreen", "loginScreen", "deniedScreen", "mainApp"].forEach(id => {
-        el(id).classList.toggle("hidden", id !== name);
-      });
+      setTimeout(() => t.classList.remove("show"), 2500);
     }
 
     function updateDbCount() {
@@ -272,7 +283,63 @@
       el("dbModalTitle").textContent = `Baza (${count})`;
     }
 
-    // --- AUTORYZACJA GOOGLE ---
+    function applyPermissions() {
+      const isLoggedIn = Boolean(currentUserId);
+      const allowAdd = canAdd();
+      const allowEdit = canEdit();
+
+      el("openAddBtn").classList.toggle("hidden", !allowAdd);
+      el("dbAddNewBtn").classList.toggle("hidden", !allowAdd);
+
+      const authBtn = el("authModalBtn");
+      if (!isLoggedIn) {
+        authBtn.textContent = "🔑 Zaloguj";
+        authBtn.classList.remove("beta-pending", "hidden");
+        el("logoutBtn").classList.add("hidden");
+      } else if (userRole === "viewer") {
+        authBtn.textContent = "⏳ Beta";
+        authBtn.classList.add("beta-pending");
+        authBtn.classList.remove("hidden");
+        el("logoutBtn").classList.remove("hidden");
+      } else {
+        authBtn.classList.add("hidden");
+        el("logoutBtn").classList.remove("hidden");
+      }
+
+      el("editCurrentBtn").classList.toggle("hidden", !allowEdit || !selectedProduct.id);
+
+      const showSaveOption = isCustomNewName ? allowAdd : (allowEdit && Boolean(selectedProduct.id));
+      el("saveOptionWrap").classList.toggle("hidden", !showSaveOption);
+
+      if (!showSaveOption) {
+        el("saveToDbCheckbox").checked = false;
+        el("quickAddPanel").classList.remove("open");
+      } else if (isCustomNewName && allowAdd) {
+        el("quickAddPanel").classList.toggle("open", el("saveToDbCheckbox").checked);
+      }
+
+      if (el("dbModal").classList.contains("open")) {
+        renderDbList();
+      }
+    }
+
+    function openAuthModal() {
+      const isPendingLoggedIn = Boolean(currentUserId) && userRole === "viewer";
+      el("authGuestView").classList.toggle("hidden", isPendingLoggedIn);
+      el("authPendingView").classList.toggle("hidden", !isPendingLoggedIn);
+      if (isPendingLoggedIn) {
+        el("pendingUserEmail").textContent = currentUserEmail;
+      }
+      el("authModal").classList.add("open");
+    }
+
+    el("authModalBtn").addEventListener("click", openAuthModal);
+    el("closeAuthModalBtn").addEventListener("click", () => el("authModal").classList.remove("open"));
+    el("authModal").addEventListener("click", (e) => {
+      if (e.target === el("authModal")) el("authModal").classList.remove("open");
+    });
+
+    // --- AUTORYZACJA GOOGLE + LISTA BETA ---
     el("googleLoginBtn").addEventListener("click", async () => {
       const { error } = await sb.auth.signInWithOAuth({
         provider: "google",
@@ -281,14 +348,37 @@
       if (error) showToast("Błąd logowania: " + error.message, true);
     });
 
+    el("waitlistForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = el("waitlistEmailInput").value.trim();
+      const btn = el("waitlistSubmitBtn");
+      btn.disabled = true;
+
+      const { error } = await sb.rpc("register_waitlist_email", { p_email: email });
+      btn.disabled = false;
+
+      if (error) {
+        showToast(error.message || "Nie udało się zapisać e-maila", true);
+        return;
+      }
+
+      el("waitlistForm").classList.add("hidden");
+      el("waitlistSuccessMsg").classList.remove("hidden");
+      showToast("Zapisano na listę beta!");
+    });
+
     async function signOut() {
       await sb.auth.signOut();
       currentUserId = null;
-      showScreen("loginScreen");
+      currentUserEmail = "";
+      userRole = "viewer";
+      el("authModal").classList.remove("open");
+      applyPermissions();
+      showToast("Wylogowano");
     }
 
     el("logoutBtn").addEventListener("click", signOut);
-    el("deniedLogoutBtn").addEventListener("click", signOut);
+    el("modalLogoutBtn").addEventListener("click", signOut);
 
     sb.auth.onAuthStateChange((_event, session) => {
       handleSession(session);
@@ -297,26 +387,31 @@
     async function handleSession(session) {
       if (!session) {
         currentUserId = null;
-        showScreen("loginScreen");
+        currentUserEmail = "";
+        userRole = "viewer";
+        applyPermissions();
         return;
       }
+
       if (session.user.id === currentUserId) return;
       currentUserId = session.user.id;
-      showScreen("loadingScreen");
+      currentUserEmail = session.user.email || "";
 
-      const { data: allowed, error: rpcErr } = await sb.rpc("is_allowed_user");
-      if (rpcErr || !allowed) {
-        el("deniedEmail").textContent = session.user.email || "";
-        showScreen("deniedScreen");
-        return;
+      const { data: role, error } = await sb.rpc("sync_my_user_and_get_role");
+      userRole = (!error && role) ? role : "viewer";
+      applyPermissions();
+
+      if (userRole === "viewer") {
+        showToast("Zapisano konto na liście beta (podgląd)");
+      } else if (userRole === "contributor") {
+        showToast("Zalogowano (możesz dodawać produkty)");
+      } else if (userRole === "admin") {
+        showToast("Zalogowano jako administrator");
       }
-
-      await fetchProducts();
-      showScreen("mainApp");
     }
 
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && currentUserId && !el("mainApp").classList.contains("hidden")) {
+      if (!document.hidden) {
         fetchProducts(true);
       }
     });
@@ -396,7 +491,9 @@
         const nameSpan = document.createElement("div");
         nameSpan.className = "name";
         nameSpan.style.color = "#a5b4fc";
-        nameSpan.textContent = `➕ Użyj "${qRaw}" jako nowy produkt`;
+        nameSpan.textContent = canAdd()
+          ? `➕ Użyj "${qRaw}" jako nowy produkt`
+          : `➕ Przelicz "${qRaw}" tymczasowo (bez zapisu)`;
         addDiv.appendChild(nameSpan);
         addDiv.onclick = () => useAsNewProduct(qRaw);
         searchResults.appendChild(addDiv);
@@ -417,8 +514,8 @@
       el("saveToDbCheckbox").checked = false;
       el("quickAddPanel").classList.remove("open");
       el("saveCheckboxText").textContent = "Zapisz zmieniony mnożnik dla tego produktu w bazie";
-      el("editCurrentBtn").style.display = p.id ? "inline-block" : "none";
       searchResults.classList.remove("open");
+      applyPermissions();
       calculate();
     }
 
@@ -427,10 +524,9 @@
       selectedProduct = { id: null, name, multiplier: parseNum(el("multiplierInput").value) || 2.0, state: "suchy", kcal: 0, p: 0, c: 0, f: 0 };
       searchInput.value = name;
       el("saveCheckboxText").textContent = `Produkt "${name}" jest nowy – dodaj go od razu do bazy`;
-      el("saveToDbCheckbox").checked = true;
-      el("quickAddPanel").classList.add("open");
-      el("editCurrentBtn").style.display = "none";
+      el("saveToDbCheckbox").checked = canAdd();
       searchResults.classList.remove("open");
+      applyPermissions();
       calculate();
     }
 
@@ -462,7 +558,7 @@
 
       el("resultWeight").textContent = `${Math.round(outW * 10) / 10} g`;
 
-      const macroSource = isCustomNewName ? {
+      const macroSource = (isCustomNewName && canAdd()) ? {
         state: el("qState").value,
         kcal: parseNum(el("qKcal").value),
         p: parseNum(el("qP").value),
@@ -491,7 +587,7 @@
     el("weightInput").addEventListener("input", calculate);
     el("multiplierInput").addEventListener("input", () => {
       calculate();
-      if (!isCustomNewName && el("saveToDbCheckbox").checked && selectedProduct.id) {
+      if (!isCustomNewName && canEdit() && el("saveToDbCheckbox").checked && selectedProduct.id) {
         clearTimeout(multDebounce);
         multDebounce = setTimeout(updateMultiplierInDb, 500);
       }
@@ -510,14 +606,15 @@
 
     el("saveToDbCheckbox").addEventListener("change", () => {
       const checked = el("saveToDbCheckbox").checked;
-      if (isCustomNewName) {
+      if (isCustomNewName && canAdd()) {
         el("quickAddPanel").classList.toggle("open", checked);
-      } else if (checked && selectedProduct.id) {
+      } else if (checked && canEdit() && selectedProduct.id) {
         updateMultiplierInDb();
       }
     });
 
     async function updateMultiplierInDb() {
+      if (!canEdit()) return;
       const newMult = parseNum(el("multiplierInput").value);
       if (newMult <= 0 || !selectedProduct.id) return;
       const { data, error } = await sb
@@ -538,6 +635,7 @@
     }
 
     el("quickSaveBtn").addEventListener("click", async () => {
+      if (!canAdd()) return;
       const btn = el("quickSaveBtn");
       btn.disabled = true;
       const payload = {
@@ -582,6 +680,8 @@
         return;
       }
 
+      const allowEdit = canEdit();
+
       list.forEach(p => {
         const row = document.createElement("div");
         row.className = "db-row" + (p.id === selectedProduct.id ? " selected" : "");
@@ -597,7 +697,7 @@
               <span>B:${p.p} W:${p.c} T:${p.f}</span>
             </div>
           </div>
-          <button type="button" class="btn-row-edit" title="Edytuj">✏️ Edytuj</button>
+          ${allowEdit ? `<button type="button" class="btn-row-edit" title="Edytuj">✏️ Edytuj</button>` : ""}
         `;
         row.querySelector(".db-row-title").textContent = p.name;
 
@@ -606,10 +706,12 @@
           el("dbModal").classList.remove("open");
         });
 
-        row.querySelector(".btn-row-edit").addEventListener("click", (e) => {
-          e.stopPropagation();
-          openModal(p);
-        });
+        if (allowEdit) {
+          row.querySelector(".btn-row-edit").addEventListener("click", (e) => {
+            e.stopPropagation();
+            openModal(p);
+          });
+        }
 
         container.appendChild(row);
       });
@@ -642,6 +744,9 @@
 
     // --- MODAL DODAWANIA / EDYCJI ---
     function openModal(product = null) {
+      if (product && !canEdit()) return;
+      if (!product && !canAdd()) return;
+
       editingId = product ? product.id : null;
       el("modalTitle").textContent = product ? "Edytuj produkt" : "Dodaj nowy produkt";
       el("mName").value = product ? product.name : "";
@@ -651,7 +756,7 @@
       el("mP").value = product ? product.p : "";
       el("mC").value = product ? product.c : "";
       el("mF").value = product ? product.f : "";
-      el("deleteModalBtn").style.display = product ? "block" : "none";
+      el("deleteModalBtn").style.display = (product && canEdit()) ? "block" : "none";
       el("productModal").classList.add("open");
     }
 
@@ -663,6 +768,9 @@
     });
 
     el("saveModalBtn").addEventListener("click", async () => {
+      if (editingId && !canEdit()) return;
+      if (!editingId && !canAdd()) return;
+
       const name = el("mName").value.trim();
       const mult = parseNum(el("mMultiplier").value);
       if (!name || mult <= 0) {
@@ -716,7 +824,7 @@
     });
 
     el("deleteModalBtn").addEventListener("click", async () => {
-      if (!editingId || products.length <= 1) return;
+      if (!canEdit() || !editingId || products.length <= 1) return;
       const target = products.find(p => p.id === editingId);
       if (!confirm(`Usunąć "${target ? target.name : "ten produkt"}" z bazy?`)) return;
 
@@ -764,6 +872,10 @@
         btn.textContent = "🌐 Pobierz kcal i makro z OpenFoodFacts";
       }
     });
+
+    // Start od razu w trybie publicznym (Viewer)
+    applyPermissions();
+    fetchProducts();
   </script>
 </body>
 </html>
