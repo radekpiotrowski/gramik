@@ -204,7 +204,13 @@
 
       <div>
         <label>Nazwa produktu</label>
-        <input type="text" id="mName" placeholder="np. Kasza bulgur" />
+        <input type="text" id="mName" placeholder="Ogólna nazwa bez marki, np. Ryż basmati" autocomplete="off" />
+        <div class="field-hint">Dodawaj nazwy ogólne (bez producenta) — łatwiej utrzymać porządek w bazie.</div>
+      </div>
+
+      <div id="mSimilarBox" class="similar-box hidden">
+        <div class="similar-title">💡 Podobne produkty już są w bazie (kliknij, aby użyć zamiast dodawać klon):</div>
+        <div id="mSimilarList" class="similar-list"></div>
       </div>
 
       <button type="button" class="btn-secondary" id="fetchOffBtn">
@@ -744,6 +750,86 @@
     el("dbAddNewBtn").addEventListener("click", () => openModal(null));
 
     // --- MODAL DODAWANIA / EDYCJI ---
+    function normalizeText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/ł/g, "l")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    function findSimilarProducts(query) {
+      const qNorm = normalizeText(query);
+      if (qNorm.length < 2) return [];
+
+      const qWords = qNorm.split(/\s+/).filter(w => w.length >= 3);
+      const tokens = qWords.length > 0 ? qWords : [qNorm];
+
+      return products
+        .filter(p => p.id !== editingId)
+        .map(p => {
+          const pNorm = normalizeText(p.name);
+          const pWords = pNorm.split(/\s+/).filter(w => w.length >= 3);
+          let score = 0;
+
+          if (pNorm === qNorm) score = 100;
+          else if (pNorm.includes(qNorm) || qNorm.includes(pNorm)) score = 50;
+          else {
+            const hits = tokens.filter(w =>
+              pNorm.includes(w) || pWords.some(pw => w.includes(pw))
+            ).length;
+            score = hits * 10;
+          }
+
+          return { product: p, score };
+        })
+        .filter(item => item.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 4)
+        .map(item => item.product);
+    }
+
+    function renderSimilarProducts() {
+      const box = el("mSimilarBox");
+      const listEl = el("mSimilarList");
+      if (editingId) {
+        box.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+
+      const matches = findSimilarProducts(el("mName").value);
+      listEl.innerHTML = "";
+
+      if (matches.length === 0) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      matches.forEach(p => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "similar-item";
+        btn.innerHTML = `
+          <span class="similar-item-name"></span>
+          <span class="similar-item-meta">×${p.multiplier} • ${p.kcal} kcal</span>
+        `;
+        btn.querySelector(".similar-item-name").textContent = p.name;
+        btn.addEventListener("click", () => {
+          selectProduct(p);
+          el("productModal").classList.remove("open");
+          el("dbModal").classList.remove("open");
+          showToast(`Wybrano: ${p.name}`);
+        });
+        listEl.appendChild(btn);
+      });
+
+      box.classList.remove("hidden");
+    }
+
+    el("mName").addEventListener("input", renderSimilarProducts);
+
     function openModal(product = null) {
       if (product && !canEdit()) return;
       if (!product && !canAdd()) return;
@@ -758,6 +844,7 @@
       el("mC").value = product ? product.c : "";
       el("mF").value = product ? product.f : "";
       el("deleteModalBtn").style.display = (product && canEdit()) ? "block" : "none";
+      renderSimilarProducts();
       el("productModal").classList.add("open");
     }
 
