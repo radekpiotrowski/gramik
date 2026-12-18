@@ -15,7 +15,7 @@
 </head>
 <body>
   <div class="app">
-    <div id="mainApp" class="main-app">
+    <div id="mainApp" class="main-app" data-dir="raw_to_cooked">
       <header>
         <div class="brand">
           <div class="brand-icon"><img src="ico.svg" alt="Gramik" onerror="this.outerHTML='⚖️'" /></div>
@@ -579,6 +579,7 @@
       const btn = e.target.closest("button");
       if (!btn) return;
       direction = btn.dataset.dir;
+      el("mainApp").dataset.dir = direction;
       el("directionSwitch").querySelectorAll("button").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       calculate();
