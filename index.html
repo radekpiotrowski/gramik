@@ -857,7 +857,16 @@
       box.classList.remove("hidden");
     }
 
-    el("mName").addEventListener("input", renderSimilarProducts);
+    el("mName").addEventListener("input", () => {
+      renderSimilarProducts();
+      if (!editingId && el("mName").value.trim() === "") {
+        el("mMultiplier").value = "";
+        el("mKcal").value = "";
+        el("mP").value = "";
+        el("mC").value = "";
+        el("mF").value = "";
+      }
+    });
 
     function openModal(product = null) {
       if (product && !canEdit()) return;
@@ -963,32 +972,74 @@
     });
 
     // --- OPENFOODFACTS ---
+    async function queryOpenFoodFacts(host, q) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 9000);
+      try {
+        const url = `https://${host}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=5&fields=product_name,nutriments`;
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) {
+          const err = new Error(`HTTP_${res.status}`);
+          err.status = res.status;
+          throw err;
+        }
+        return await res.json();
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     el("fetchOffBtn").addEventListener("click", async () => {
       const q = el("mName").value.trim();
       if (q.length < 2) {
-        alert("Wpisz najpierw nazwę produktu (min. 2 litery).");
+        showToast("Wpisz najpierw nazwę produktu (min. 2 litery).", true);
+        el("mName").focus();
         return;
       }
+
       const btn = el("fetchOffBtn");
+      btn.disabled = true;
       btn.textContent = "⏳ Szukam w OpenFoodFacts...";
+
       try {
-        const url = `https://pl.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=1`;
-        const res = await fetch(url);
-        const data = await res.json();
-        const prod = data.products && data.products[0];
+        let data;
+        try {
+          data = await queryOpenFoodFacts("pl.openfoodfacts.org", q);
+        } catch {
+          data = await queryOpenFoodFacts("world.openfoodfacts.org", q);
+        }
+
+        const list = Array.isArray(data && data.products) ? data.products : [];
+        const prod = list.find(p => p && p.nutriments && (
+          p.nutriments["energy-kcal_100g"] != null ||
+          p.nutriments["energy_100g"] != null ||
+          p.nutriments["proteins_100g"] != null ||
+          p.nutriments["carbohydrates_100g"] != null ||
+          p.nutriments["fat_100g"] != null
+        ));
+
         if (prod && prod.nutriments) {
           const n = prod.nutriments;
-          el("mKcal").value = Math.round(n["energy-kcal_100g"] || 0);
+          const kcal = n["energy-kcal_100g"] != null
+            ? n["energy-kcal_100g"]
+            : (n["energy_100g"] != null ? n["energy_100g"] / 4.184 : 0);
+
+          el("mKcal").value = Math.round(Number(kcal) || 0);
           el("mP").value = Number(n["proteins_100g"] || 0).toFixed(1);
           el("mC").value = Number(n["carbohydrates_100g"] || 0).toFixed(1);
           el("mF").value = Number(n["fat_100g"] || 0).toFixed(1);
           showToast("Pobrano makro! Uzupełnij mnożnik.");
         } else {
-          alert("Nie znaleziono tego produktu w OpenFoodFacts.");
+          showToast(`Nie znaleziono "${q}" w bazie OpenFoodFacts.`, true);
         }
-      } catch {
-        alert("Błąd połączenia z OpenFoodFacts.");
+      } catch (err) {
+        if (err && err.status === 429) {
+          showToast("Za dużo zapytań do OpenFoodFacts — odczekaj chwilę.", true);
+        } else {
+          showToast("OpenFoodFacts nie odpowiada — spróbuj za chwilę.", true);
+        }
       } finally {
+        btn.disabled = false;
         btn.textContent = "🌐 Pobierz kcal i makro z OpenFoodFacts";
       }
     });
