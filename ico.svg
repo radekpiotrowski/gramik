@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <clipPath id="clip11">
+      <rect width="128" height="128" rx="28"/>
+    </clipPath>
+    <linearGradient id="bg11a" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0b101e"/>
+    </linearGradient>
+    <linearGradient id="bg11b" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="48%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#clip11)">
+    <rect width="128" height="128" fill="url(#bg11b)"/>
+    <path d="M0 108 C28 108, 38 66, 64 64 C90 62, 100 20, 128 20 L128 0 H0 Z" fill="url(#bg11a)"/>
+    <path d="M0 108 C28 108, 38 66, 64 64 C90 62, 100 20, 128 20" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"/>
+
+    <!-- Złoty kłos -->
+    <g transform="translate(36, 40) rotate(28) scale(0.84)">
+      <line x1="0" y1="30" x2="0" y2="-22" stroke="#fbbf24" stroke-width="4.2" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-26" rx="4.5" ry="8" fill="#fde047"/>
+      <ellipse cx="-8" cy="-14" rx="4.5" ry="8.5" transform="rotate(-32 -8 -14)" fill="#fde047"/>
+      <ellipse cx="8" cy="-14" rx="4.5" ry="8.5" transform="rotate(32 8 -14)" fill="#fbbf24"/>
+      <ellipse cx="-9.5" cy="-1" rx="5" ry="9" transform="rotate(-34 -9.5 -1)" fill="#fde047"/>
+      <ellipse cx="9.5" cy="-1" rx="5" ry="9" transform="rotate(34 9.5 -1)" fill="#fbbf24"/>
+      <ellipse cx="-9" cy="12" rx="4.8" ry="8.5" transform="rotate(-34 -9 12)" fill="#fbbf24"/>
+      <ellipse cx="9" cy="12" rx="4.8" ry="8.5" transform="rotate(34 9 12)" fill="#f59e0b"/>
+    </g>
+
+    <!-- Biała parująca miska -->
+    <path d="M82 70 C79 64, 85 60, 82 54" fill="none" stroke="#ffffff" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M97 70 C94 63, 100 58, 97 51" fill="none" stroke="#fde047" stroke-width="4.2" stroke-linecap="round"/>
+    <rect x="61" y="76" width="54" height="5" rx="2.5" fill="#ffffff"/>
+    <path d="M64 80 H112 C112 96 102 105 88 105 C74 105 64 96 64 80 Z" fill="#ffffff"/>
+  </g>
+</svg>
