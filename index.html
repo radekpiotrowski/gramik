@@ -115,6 +115,14 @@
         </div>
       </div>
     </div>
+
+    <footer class="app-footer">
+        <button type="button" id="openInfoModalBtn" class="footer-link">
+          Źródła: USDA • FAO/Bognár • OpenFoodFacts • ℹ️ Więcej
+        </button>
+        <div class="footer-copy">© Gramik, stworzone przez Radek Piotrowski</div>
+      </footer>
+    
   </div>
 
   <!-- MODAL DOSTĘPU BETA / LOGOWANIA -->
@@ -247,6 +255,46 @@
   </div>
 
   <div class="toast" id="toast">Zapisano!</div>
+
+  <!-- MODAL ŹRÓDEŁ DANYCH I INFORMACJI -->
+  <div class="modal-backdrop" id="infoModal">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h2>Źródła danych i informacje</h2>
+        <button type="button" class="btn-close" id="closeInfoModalBtn">✕</button>
+      </div>
+
+      <div class="info-section-title">Źródła danych</div>
+      <div class="info-sources">
+        <div class="info-source-item">
+          <strong>USDA FoodData Central (SR Legacy / Foundation Foods)</strong>
+          Laboratoryjne wartości odżywcze (kcal, białko, węglowodany, tłuszcze) dla produktów ogólnych w stanie surowym/suchym.
+        </div>
+        <div class="info-source-item">
+          <strong>Bognár A. (2002) / FAO</strong>
+          <em>Tables on weight yield of food and retention factors of food constituents</em> – europejskie tabele współczynników przyrostu i ubytku masy podczas gotowania, duszenia, parowania i pieczenia.
+        </div>
+        <div class="info-source-item">
+          <strong>USDA Agriculture Handbook No. 102</strong>
+          <em>Food Yields Summarized by Different Stages of Preparation</em> – uzupełniające dane wydajności kulinarnej po obróbce termicznej.
+        </div>
+        <div class="info-source-item">
+          <strong>OpenFoodFacts (pl.openfoodfacts.org)</strong>
+          Otwarte API wykorzystywane pomocniczo przy ręcznym dodawaniu produktów z formularza.
+        </div>
+      </div>
+
+      <div class="info-disclaimer">
+        Wartości odżywcze i przeliczniki wagi są uśrednione – rzeczywista masa po obróbce zależy m.in. od czasu gotowania (np. <em>al dente</em>), odparowania wody czy sposobu pieczenia. Wyniki warto traktować orientacyjnie i w razie potrzeby dopasować mnożnik.
+      </div>
+
+      <div class="info-footer">
+        <a href="privacy.html" target="_blank" rel="noopener" class="info-privacy-link">Polityka prywatności</a>
+        <span>© Gramik, stworzone przez Radek Piotrowski</span>
+      </div>
+    </div>
+  </div>
 
   <script>
     const SUPABASE_URL = "https://knrpcarfbdfskzgiuhxh.supabase.co";
@@ -1044,6 +1092,13 @@
       }
     });
 
+    // --- MODAL INFORMACYJNY ---
+    el("openInfoModalBtn").addEventListener("click", () => el("infoModal").classList.add("open"));
+    el("closeInfoModalBtn").addEventListener("click", () => el("infoModal").classList.remove("open"));
+    el("infoModal").addEventListener("click", (e) => {
+      if (e.target === el("infoModal")) el("infoModal").classList.remove("open");
+    });
+    
     // Start od razu w trybie publicznym (Viewer)
     applyPermissions();
     fetchProducts();
